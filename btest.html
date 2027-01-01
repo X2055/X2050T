@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>全球意识形态测评 · V16 单文件修正版</title>
+<title>全球意识形态测评</title>
 <style>
+/* ==== 源文件: src/css/main.css ==== */
 :root{--bg:#fff5f8;--bg2:#ffeaf0;--card:#ffffff;--ink:#18191c;--muted:#6b707a;--line:#f7d9e3;--pink:#fb7299;--pink2:#ff9ab8;--blue:#23ade5;--gold:#c2416a;--shadow:0 1px 0 rgba(255,255,255,.9) inset,0 10px 28px rgba(251,114,153,.14);--serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif}
 @media(prefers-color-scheme:dark){:root{--bg:#17131a;--bg2:#211a24;--card:#1d1820;--ink:#f4eef1;--muted:#a79ca5;--line:#35293a;--pink:#fb7299;--pink2:#ff9ab8;--blue:#4fc3f7;--gold:#e8a5bd;--shadow:0 8px 26px rgba(0,0,0,.34)}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -510,6 +511,7 @@ body{background:
 
 </style>
 <script>document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'
+/* ==== 源文件: src/js/00-i18n-tools.js ==== */
 /* ===== V14 多语言、离线知识图谱、时间轴与权重工作台 ===== */
 const I18N={
  'zh-CN':{graph:'知识图谱',timeline:'思想时间轴',weights:'匹配权重',choose:'选择意识形态',global:'全局八维权重',specific:'该意识形态专属权重',reset:'恢复默认',save:'保存权重',note:'权重越高，该维度在相似度计算中影响越大。默认等权；专属权重只影响对应词条。',report:'全球意识形态测评报告'},
@@ -522,25 +524,6 @@ let APP_LANG='zh-CN';try{APP_LANG=localStorage.getItem('pis_lang')||'zh-CN'}catc
 function tr(k){return (I18N[APP_LANG]||I18N['zh-CN'])[k]||I18N['zh-CN'][k]||k}
 function openLanguageSettings(){$('languagePanel').classList.toggle('hide');$('appLanguage').value=APP_LANG}
 function setAppLanguage(v){APP_LANG=I18N[v]?v:'zh-CN';try{localStorage.setItem('pis_lang',APP_LANG)}catch(e){};toast('语言设置已保存；未翻译内容保留原文')}
-function showOfflineView(which){const box=$('offlineView');box.classList.remove('hide');if(which==='graph')renderOfflineGraph(box);else if(which==='timeline')renderOfflineTimeline(box);else renderWeightEditor(box)}
-function renderWeightEditor(box){box.innerHTML=`<div class="weight-block"><b>系统自动匹配机制</b><p class="mu">匹配参数由系统统一管理，用户不能手动调整。所有意识形态使用同一套评分口径，避免人为调权造成排行榜不可比。</p><div class="weight-row"><label>八维基础权重</label><output>统一等权</output></div><div class="weight-row"><label>绝对差异</label><output>50%</output></div><div class="weight-row"><label>大差异惩罚</label><output>30%</output></div><div class="weight-row"><label>方向轮廓</label><output>20%</output></div><p class="mu">以上是当前工程默认参数，尚未经过真实样本优化，不应称为统计意义上的最优权重。</p></div>`}
-function renderOfflineGraph(box){
- box.innerHTML=`<p class="mu">节点代表已收录的意识形态；连线表示同一思想家族或相近的八维坐标，仅用于探索，不代表严格的历史因果关系。点击节点查看词条。</p><div class="row"><select id="kgAxisX" onchange="paintOfflineGraph()">${AX.map((a,i)=>`<option value="${i}">${esc(a)}（横轴）</option>`).join('')}</select><select id="kgAxisY" onchange="paintOfflineGraph()">${AX.map((a,i)=>`<option value="${i}" ${i===1?'selected':''}>${esc(a)}（纵轴）</option>`).join('')}</select></div><canvas id="kgCanvas" width="1000" height="620"></canvas><div class="kg-tip" id="kgTip">点击图谱节点以打开词条。</div><div class="kg-legend">坐标取自数据库中现有八维向量；图谱完全在本地生成。</div>`;
- paintOfflineGraph();
-}
-let KG_POINTS=[];
-function paintOfflineGraph(){const c=$('kgCanvas');if(!c)return;const ctx=c.getContext('2d'),w=c.width,h=c.height,xi=+$('kgAxisX').value,yi=+$('kgAxisY').value;ctx.clearRect(0,0,w,h);ctx.fillStyle='#fffafd';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#ead7df';ctx.lineWidth=1;for(let k=1;k<5;k++){ctx.beginPath();ctx.moveTo(k*w/5,20);ctx.lineTo(k*w/5,h-35);ctx.stroke();ctx.beginPath();ctx.moveTo(35,k*(h-55)/5+15);ctx.lineTo(w-20,k*(h-55)/5+15);ctx.stroke()}
- const pts=DB.map((f,i)=>({i,x:45+(f[2][xi]+1)/2*(w-90),y:h-40-(f[2][yi]+1)/2*(h-80),family:f[1]}));KG_POINTS=pts;
- // family links, capped to avoid a dense unreadable hairball
- const fam={};pts.forEach(p=>(fam[p.family]??=[]).push(p));ctx.strokeStyle='rgba(160,110,135,.20)';ctx.lineWidth=1;Object.values(fam).forEach(a=>{if(a.length>1){for(let j=1;j<a.length;j++){ctx.beginPath();ctx.moveTo(a[0].x,a[0].y);ctx.lineTo(a[j].x,a[j].y);ctx.stroke()}}});
- // Historical-event co-mentions add a second relationship layer.
- const idxByName=new Map(DB.map((f,i)=>[f[0],i]));ctx.strokeStyle='rgba(45,135,165,.16)';ctx.lineWidth=1.3;
- EV.forEach(ev=>{const ids=[...new Set(ev[4].flatMap(g=>g[0]).map(n=>idxByName.get(n)).filter(Number.isInteger))];if(ids.length>1){const a=pts[ids[0]];ids.slice(1,5).forEach(j=>{const b=pts[j];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()})}});
- pts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3.6,0,Math.PI*2);ctx.fillStyle='#bb5478';ctx.fill()});ctx.fillStyle='#4b4650';ctx.font='18px sans-serif';ctx.fillText(AX[xi],w/2-20,h-8);ctx.save();ctx.translate(16,h/2);ctx.rotate(-Math.PI/2);ctx.fillText(AX[yi],0,0);ctx.restore();
-}
-$('offlineView')?.addEventListener('click',function(e){const c=e.target.closest('#kgCanvas');if(!c)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.width,y=(e.clientY-r.top)/r.height*c.height;let best=null,d=Infinity;KG_POINTS.forEach(p=>{const z=Math.hypot(p.x-x,p.y-y);if(z<d){d=z;best=p}});if(best&&d<26){const f=DB[best.i];$('kgTip').textContent=f[0]+' · '+f[1];openSheet(f[0])}});
-function renderOfflineTimeline(box){const events=EV.slice().sort((a,b)=>a[0]-b[0]);box.innerHTML=`<p class="mu">按收录的事件数据浏览思想史。时间标记沿用本地数据库；部分事件为阶段范围，不代表完整世界思想史。</p><div class="timeline-filter"><input id="timelineSearch" placeholder="搜索事件、年代或思想流派" oninput="filterOfflineTimeline()"><select id="timelineEra" onchange="filterOfflineTimeline()"><option value="all">全部年代</option><option value="ancient">公元前至1500</option><option value="early">1500–1800</option><option value="modern">1800–1945</option><option value="recent">1945以后</option></select></div><div id="offlineTimelineList" class="timeline-view"></div>`;filterOfflineTimeline()}
-function filterOfflineTimeline(){const q=($('timelineSearch')?.value||'').toLowerCase(),era=$('timelineEra')?.value||'all';const arr=EV.filter(e=>{const y=e[0],ok=era==='all'||(era==='ancient'&&y<=1500)||(era==='early'&&y>1500&&y<=1800)||(era==='modern'&&y>1800&&y<=1945)||(era==='recent'&&y>1945);return ok&&(e[1]+e[2]+e[3]+JSON.stringify(e[4])).toLowerCase().includes(q)}).sort((a,b)=>a[0]-b[0]);$('offlineTimelineList').innerHTML=arr.map(e=>`<div class="timeline-entry"><time>${esc(e[1])}</time><div><b>${esc(e[2])}</b><p>${esc(e[3])}</p><small>${[...new Set(e[4].flatMap(g=>g[0]))].slice(0,8).map(esc).join(' · ')}</small></div></div>`).join('')||'<p class="mu">没有找到匹配事件。</p>'}
 function printProfessionalReport(){if($('result').classList.contains('hide')){toast('请先完成一次测评，再生成个人报告');return}const old=document.title;document.title='全球意识形态测评_专业报告';window.print();document.title=old}
 
 </script>
@@ -627,11 +610,6 @@ function printProfessionalReport(){if($('result').classList.contains('hide')){to
 <div id="wiki" class="wkp hide">
   <div class="wkt"><button class="rb" onclick="wkBackBtn()" aria-label="返回"><svg class="i"><use href="#i-left"/></svg></button><div class="srch"><input id="wq" type="search" placeholder="搜索词条、人物、事件…" oninput="wkSearch()"></div></div>
   <div class="wkc">
-    <div class="card feature-hub" id="offlineHub">
-      <div class="sec">离线思想探索工具 <small>本地研究工具</small></div>
-      <div class="row"><button class="btn ghost" onclick="showOfflineView('graph')">知识图谱</button><button class="btn ghost" onclick="showOfflineView('timeline')">思想时间轴</button><button class="btn ghost" onclick="showOfflineView('weights')">匹配算法</button></div>
-      <div id="offlineView" class="offline-view hide"></div>
-    </div>
     <div id="wkHome"><div class="seg" id="wtabs"></div><div id="wl"></div></div>
     <div id="wkArt" class="hide"><div class="crumb" id="crumb"></div><div id="wkBody" class="wk"></div>
       <div style="display:flex;gap:8px;margin-top:22px"><button class="btn ghost" style="margin:0" onclick="backW()">上一条</button><button class="btn ghost" style="margin:0" onclick="randW()">随机一条</button><button class="btn" style="margin:0" onclick="wkHome()">百科首页</button></div></div>
@@ -762,6 +740,7 @@ function printProfessionalReport(){if($('result').classList.contains('hide')){to
 </div>
 
 <script>
+/* ==== 源文件: src/js/data/bank.js ==== */
 const BANK=[
 ['+私有产权是经济繁荣与个人自由的基础。','-生产资料的重要部分应当归社会共有。','+减税与放松管制比政府投资更能促进增长。','-市场自发形成的收入差距在道德上难以接受。','+福利支出过高会削弱人们工作的积极性。','-工人应当参与企业的决策与利润分配。','+竞争与优胜劣汰是经济活力的来源。','-住房、医疗等基本需求不应交由市场定价。'],
 ['+强有力的中央权威比分权制衡更能办成大事。','-即使效率受损，也应严格限制官员的权力。','+为打击犯罪，警方应获得更广泛的侦查权。','-公民有权不被政府无理由地监控。','+社会需要明确的权威与服从才能有序运转。','-在某些情况下，公民不服从是正当的。','+政府有权管控被认为有害的信息传播。','-没有国家的自愿合作社会是可以设想的。'],
@@ -775,6 +754,7 @@ const ATT=[['为确保数据有效，本题请选择“同意”。',1],['为确
 const FAC=[["所有制与市场", "分配与劳动福利"], ["权力集中与制约", "秩序与公民自由"], ["传统与变革", "道德规范与改革"], ["干预与军备", "安全战略"], ["共同价值与多元", "宗教与公共生活"], ["增长与环境代价", "能源监管与自然价值"], ["技术与生活", "风险与技术治理"], ["性别角色与认同", "结构平等与权利"]];
 const EXT=[[0, "所有制与市场", "政策情境", "+跨境企业进入本国多数行业时，应尽量减少准入审批。", 0], [0, "所有制与市场", "政策情境", "-供水、电网等基础网络更适合由公共机构经营。", 0], [0, "分配与劳动福利", "价值冲突", "+即使收入差距扩大，也应优先保留个人经营与投资的自由。", 1], [0, "分配与劳动福利", "交叉验证", "-政府应通过税收和转移支付缩小收入差距。", 1], [1, "权力集中与制约", "政策情境", "+发生公共卫生危机时，中央政府应有权统一调度地方资源。", 0], [1, "权力集中与制约", "政策情境", "-政府的紧急权力应设定期限，延长须经议会批准。", 0], [1, "秩序与公民自由", "价值冲突", "+当秩序与集会自由冲突时，通常应优先维护秩序。", 1], [1, "秩序与公民自由", "交叉验证", "-法院应能有效阻止行政机关的越权行为，即使这会延误政策。", 1], [2, "传统与变革", "政策情境", "+学校课程应注重传承本国的传统礼俗与道德观念。", 0], [2, "传统与变革", "政策情境", "-婚姻和家庭法律应随多样化的生活方式作出调整。", 0], [2, "道德规范与改革", "价值冲突", "+当个人选择与长期形成的社会规范冲突时，规范应得到优先考虑。", 1], [2, "道德规范与改革", "交叉验证", "-沿袭已久这一点，本身不足以成为保留某项制度的理由。", 1], [3, "干预与军备", "政策情境", "+盟国遭到武力攻击时，本国应准备提供军事支持。", 0], [3, "干预与军备", "政策情境", "-解决海外冲突时，本国应避免派遣作战部队。", 0], [3, "安全战略", "价值冲突", "+为维护战略利益，承担一定的军事冲突风险是值得的。", 1], [3, "安全战略", "交叉验证", "-即使本国军力占优，也应先寻求有约束力的国际协议。", 1], [4, "共同价值与多元", "政策情境", "+公立学校的仪式应体现社会主流的信仰或文化传统。", 0], [4, "共同价值与多元", "政策情境", "-政府服务应为不同语言和文化群体提供便利。", 0], [4, "宗教与公共生活", "价值冲突", "+当社会凝聚与文化差异发生冲突时，应优先建立统一认同。", 1], [4, "宗教与公共生活", "交叉验证", "-国家对各种信仰与无信仰者应保持同等距离。", 1], [5, "增长与环境代价", "政策情境", "+如果大型矿业项目会破坏重要生态区，即使能增加就业也应否决。", 0], [5, "增长与环境代价", "政策情境", "-能源供应紧张时，可以放宽环保限制以扩大生产。", 0], [5, "能源监管与自然价值", "价值冲突", "+为了长期生态安全，我愿意接受较慢的物质生活改善。", 1], [5, "能源监管与自然价值", "交叉验证", "-当环保目标明显抬高生活成本时，应优先考虑经济负担。", 1], [6, "技术与生活", "政策情境", "+在有安全监管的前提下，应允许扩大基因治疗的临床应用。", 0], [6, "技术与生活", "政策情境", "-学校和工作场所应限制用算法持续评估个人表现。", 0], [6, "风险与技术治理", "价值冲突", "+为了获得重大医疗突破，接受一定的技术不确定性是合理的。", 1], [6, "风险与技术治理", "交叉验证", "-即使会放慢创新，重要人工智能系统上线前也应接受独立审查。", 1], [7, "性别角色与认同", "政策情境", "+育儿假制度应鼓励父亲与母亲分担照护责任。", 0], [7, "性别角色与认同", "政策情境", "-公共政策应鼓励夫妻按传统角色分工。", 0], [7, "结构平等与权利", "价值冲突", "+为改善性别代表性，可以在一定期限内调整选拔规则。", 1], [7, "结构平等与权利", "交叉验证", "-招聘时不应为提高某一性别的比例而采取专门措施。", 1]];
 const questions=[];let MODE='agree';let QMODE='agree';
+/* ==== 源文件: src/js/data/scenarios.js ==== */
 /* ===== V7 增强引擎 ===== */
 /* ---------- 2. 情境题库（两难取舍，抗社会称许性） ----------
    每条：{a:维度, sub:子维度, k:计分方向(+1/-1), s:情境, A:选项A, B:选项B,
@@ -873,6 +853,7 @@ SCEN.push(
   {a:7,sub:FAC[7][1],k:-1,s:'兵役或高危公共义务：',A:'按性别区分更合理',B:'不分性别平等承担'},
 );
 
+/* ==== 源文件: src/js/data/discriminators.js ==== */
 /* ---------- 3. 辩选题（区分相近词条，两阶段阶段二用） ---------- */
 const DISC = [
   { a: 0, sub: '所有制与市场', k: 1, s: '两种经济改良思路，你更认同哪个？', A: '价格机制与竞争优先，政府尽量少挑赢家', B: '维护竞争的同时用规则约束垄断、纠正失灵' },
@@ -999,6 +980,7 @@ EXT.push(
 );
 function dlBank(){const cur=MODE;setMode('deep');const c=v=>'"'+String(v).replace(/"/g,'""')+'"';const body='\ufeff题号,维度,子维度,题型,计分方向（二选一题指选A的方向）,题目\n'+questions.filter(q=>!q.att&&!q.ds).map(q=>[q.id,AX[q.a],q.sub,q.type,q.k>0?'+1':'-1',q.t||q.scenario+' A. '+q.A+' B. '+q.B].map(c).join(',')).join('\n');setMode(cur);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/csv'}));a.download='question-bank.csv';a.click()}
 
+/* ==== 源文件: src/js/data/ideologies.js ==== */
 const ideologyDB = [
   ["古典自由主义", "自由主义", [0.5,-0.7,0,0,0,0.2,0.5,0.2], "强调个人自由、有限政府和自由贸易，反对国家干预经济与社会生活。", "约翰·洛克、亚当·斯密、弗里德里希·哈耶克", "起源于17-18世纪启蒙运动，洛克《政府论》奠定基础", "当代新自由主义政策的理论基础，影响全球市场化改革", "暂无可靠记载的口号或文献"],
   ["社会自由主义", "自由主义", [0.2,0.1,-0.2,0,-0.3,0.3,0.3,0.5], "在保障个人自由的同时，主张国家提供社会福利与教育医疗。", "约翰·罗尔斯、T. H. 格林", "19世纪末从古典自由主义分化，响应工业革命社会问题", "当代欧洲社会民主党的理论基础之一", "暂无可靠记载的口号或文献"],
@@ -1356,6 +1338,7 @@ const ideologyDB = [
 
 
 const $=id=>document.getElementById(id);
+/* ==== 源文件: src/js/10-database-screens.js ==== */
 const AX=['经济','国家权力','社会','外交','文化','生态','技术','性别'];
 const TAGS=[['公共调节','市场配置'],['权力约束/自治','权力集中/秩序'],['社会变革','传统规范'],['克制/不干涉','干预/威慑'],['多元/世俗','共同文化/宗教认同'],['增长优先','生态优先'],['风险审慎','技术乐观'],['传统角色','平等保护']];
 let cur=0,answers=[],last=null;
@@ -1463,6 +1446,7 @@ function show(id){
 try{history.replaceState({pisNav:0},'')}catch(e){}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scaleMask').classList.contains('on')){e.preventDefault();closeScale();return}
  if(e.key==='Escape'&&!document.querySelector('.ui-sel.open,.ui-sug:not(.hide)')&&($('mask').classList.contains('on')||SI>0)){e.preventDefault();goBack()}});
+/* ==== 源文件: src/js/20-scoring.js ==== */
 const LK=['强烈反对','反对','中立','同意','强烈同意'];
 const SC_LK=['很倾向 A','略倾向 A','说不准','略倾向 B','很倾向 B'];
 let seq=[],tm=[],STAT=null,T0=0,checkpoints=[],pend=[],EXTRA=0,MW=null;
@@ -1588,6 +1572,7 @@ function stability(R,bestJ){
   return{p1:t1/N,p3:t3/N};
 }
 
+/* ==== 源文件: src/js/30-quiz-flow.js ==== */
 /* ===== ④ 两阶段出题 ===== */
 function nextValidity(){
   const n=validAnsweredCount(),asked=seq.slice(0,cur).map(i=>questions[i]);
@@ -2295,271 +2280,64 @@ function openScale(){$('scaleMask').classList.add('on');$('scaleSheet').scrollTo
 function closeScale(){$('scaleMask').classList.remove('on')}
 </script>
 
-<style id="v15-singlefile-fixes">
-/* V15 single-file responsive research interface */
-.feature-hub .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.feature-hub .row .btn{min-width:0;white-space:normal;min-height:48px;line-height:1.25;padding:10px 8px}
-#offlineView{min-width:0;overflow:hidden}
-.kg-panel{display:grid;gap:12px}
-.kg-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
-.kg-controls input,.kg-controls select{min-width:0;width:100%;max-width:100%}
-.kg-stage{position:relative;width:100%;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#fffafd,#fff7fa)}
-#kgCanvasV15{display:block;width:100%;height:auto;aspect-ratio:1.65;touch-action:pan-y;cursor:crosshair}
-.kg-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.kg-toolbar button{min-height:38px}
-.kg-status{font-size:.78rem;color:var(--muted);line-height:1.5}
-.kg-detail{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg2);min-height:74px}
-.kg-detail strong{display:block;margin-bottom:4px}
-.kg-key{display:flex;flex-wrap:wrap;gap:12px;font-size:.75rem;color:var(--muted)}
-.kg-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-.kg-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:220px;overflow:auto}
-.kg-list button{text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.weight-row{grid-template-columns:minmax(90px,1fr) minmax(90px,2fr) 42px}
-.audit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
-.audit-cell{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.audit-cell b{font-size:1.15rem;display:block}
-.audit-cell small{font-size:.72rem;color:var(--muted)}
-.v15-note{padding:11px 12px;border-left:3px solid var(--pink);background:var(--bg2);border-radius:8px;font-size:.8rem;line-height:1.55;color:var(--muted)}
-@media(max-width:620px){
- .feature-hub .row{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- .feature-hub .row .btn{font-size:.82rem;padding:9px 5px}
- .kg-controls{grid-template-columns:1fr 1fr}
- .kg-controls #kgSearchV15{grid-column:1/-1}
- #kgCanvasV15{aspect-ratio:1.12}
- .kg-list{grid-template-columns:1fr}
- .audit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media print{
- body.v15-print-report *{visibility:hidden!important}
- body.v15-print-report #v15Report,body.v15-print-report #v15Report *{visibility:visible!important}
- body.v15-print-report #v15Report{display:block!important;position:absolute!important;inset:0!important;width:100%!important;padding:0!important;background:white!important;color:#111!important}
-}
-</style>
-<script id="v15-singlefile-upgrade">
-/* V15: all modules remain embedded in this one HTML file. */
-(function(){
-'use strict';
-const V15_VERSION='16.0.0';
-const $v=id=>document.getElementById(id);
-const escV=x=>typeof esc==='function'?esc(String(x??'')):String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let v15GraphPoints=[],v15Selected=null,v15GraphMode='map',v15GraphResize=null;
-function v15FamilyNames(){return [...new Set(DB.map(f=>String(f[1]||'未分类')))].sort((a,b)=>a.localeCompare(b,'zh-CN'))}
-function v15Clamp(x,a,b){return Math.max(a,Math.min(b,x))}
-function v15Audit(){
- const total=DB.length,valid=DB.filter(f=>Array.isArray(f[2])&&f[2].length===8&&f[2].every(n=>Number.isFinite(+n)&&+n>=-1&&+n<=1)).length;
- const named=DB.filter(f=>String(f[0]||'').trim()).length;
- const family=v15FamilyNames().length;
- const summaries=DB.filter(f=>String(f[3]||'').trim()).length;
- const figures=DB.filter(f=>String(f[4]||'').trim()).length;
- const origins=DB.filter(f=>String(f[5]||'').trim()).length;
- const timeline=Array.isArray(EV)?EV.length:0;
- const links=(Array.isArray(EV)?EV:[]).reduce((n,e)=>n+(Array.isArray(e[4])?e[4].reduce((m,g)=>m+(Array.isArray(g[0])?g[0].length:0),0):0),0);
- return {total,valid,named,family,summaries,figures,origins,timeline,links};
-}
-window.v15ShowAudit=function(){
- const a=v15Audit(),pct=n=>a.total?Math.round(n/a.total*100):0;
- const box=$v('offlineView');box.classList.remove('hide');
- box.innerHTML=`<div class="weight-block"><h3>数据库质量审查</h3><p class="mu">这是自动完整性检查，不是学术正确性或测量效度认证。缺少真实样本和专家审定的项目会明确保留待验证状态。</p>
- <div class="audit-grid">
- <div class="audit-cell"><b>${a.total}</b><small>当前意识形态词条</small></div>
- <div class="audit-cell"><b>${a.valid}/${a.total}</b><small>八维坐标格式有效（${pct(a.valid)}%）</small></div>
- <div class="audit-cell"><b>${a.family}</b><small>不同家族标签</small></div>
- <div class="audit-cell"><b>${a.timeline}</b><small>时间轴事件</small></div>
- <div class="audit-cell"><b>${a.summaries}/${a.total}</b><small>有核心描述（${pct(a.summaries)}%）</small></div>
- <div class="audit-cell"><b>${a.origins}/${a.total}</b><small>有历史渊源描述（${pct(a.origins)}%）</small></div>
- <div class="audit-cell"><b>${a.figures}/${a.total}</b><small>有人物字段（${pct(a.figures)}%）</small></div>
- <div class="audit-cell"><b>${a.links}</b><small>时间轴人物/思潮关联提及数</small></div>
- </div>
- <div class="v15-note"><b>尚不能宣称已验证：</b>IRT 题目参数尚非真实样本标定；信度、效度、跨语言测量等值性、DIF 均需真实样本研究；词条坐标和关系仍需来源逐条审查。</div>
- <div class="row" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" onclick="v15ExportAudit()">导出审查报告 JSON</button><button class="btn ghost" onclick="v15PrintReport()">打印审查摘要</button><button class="btn ghost" onclick="showOfflineView('weights')">返回匹配权重</button></div></div>`;
-};
-window.v15ExportAudit=function(){
- const payload={product:'全球意识形态测评',version:V15_VERSION,createdAt:new Date().toISOString(),audit:v15Audit(),limitations:['自动完整性检查不等于学术正确性审查','IRT参数尚未通过真实样本标定','信度效度与DIF尚待实证研究','词条坐标和图谱关系需要逐条文献核验']};
- const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='全球意识形态测评_V15_数据库审查.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
-window.v15Backup=function(){
- const payload={format:'global-ideology-backup',version:V15_VERSION,createdAt:new Date().toISOString(),localStorage:Object.keys(localStorage).filter(k=>/^(pis_|ideology|match|assessment)/i.test(k)).reduce((o,k)=>(o[k]=localStorage.getItem(k),o),{}),database:{ideologyCount:DB.length,eventCount:EV.length}};
- const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='全球意识形态测评_本地设置备份.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
-window.v15Restore=function(file){
- if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.format!=='global-ideology-backup'||!d.localStorage)throw Error('备份格式不正确');if(!confirm('导入将覆盖同名本地设置，是否继续？'))return;Object.entries(d.localStorage).forEach(([k,v])=>{if(typeof v==='string'&&/^(pis_|ideology|match|assessment)/i.test(k))localStorage.setItem(k,v)});alert('设置已恢复。请刷新页面使所有模块重新读取设置。')}catch(e){alert('导入失败：'+e.message)} };r.readAsText(file);
-};
-window.renderWeightEditor=function(box){
- const names=DB.map(f=>f[0]),selected=box.querySelector('#weightIdeology')?.value||names[0];
- const algo=localStorage.getItem('pis_match_algo')||'manhattan';
- box.innerHTML=`<div class="weight-block"><b>全局八维匹配权重</b><p class="mu">所有意识形态统一使用同一套权重，保证排行榜分数可比。默认八维等权；修改后仅改变各维度在距离计算中的贡献，不代表学术界认定的重要性。</p><div id="globalWeightRows"></div><div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" onclick="resetMatchWeights()">恢复等权</button><button class="btn" onclick="saveWeightEditor()">保存全局权重</button></div></div>
- <div class="weight-block"><b>匹配算法</b><p class="mu">三种算法使用相同的全局权重；分数是归一化相似度，不是概率。</p><select id="v15Algo" onchange="v15SetAlgo(this.value)"><option value="manhattan" ${algo==='manhattan'?'selected':''}>加权曼哈顿距离（默认）</option><option value="euclidean" ${algo==='euclidean'?'selected':''}>加权欧氏距离</option><option value="cosine" ${algo==='cosine'?'selected':''}>余弦相似度</option></select><p class="mu" id="v15AlgoExplain"></p></div>
- <div class="weight-block"><b>本地数据保护</b><p class="mu">备份当前浏览器中与本工具有关的设置。数据库本体仍随 HTML 文件保存。</p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="v15Backup()">导出设置备份</button><label class="btn ghost" for="v15RestoreFile">导入设置备份</label><input id="v15RestoreFile" type="file" accept="application/json" style="display:none" onchange="v15Restore(this.files[0]);this.value=''"></div></div>
- <div class="weight-block"><b>数据质量与研究边界</b><p class="mu">检查词条坐标完整性、描述字段覆盖率和时间轴关联数据；不把自动检查冒充专家审定。</p><button class="btn" onclick="v15ShowAudit()">打开数据库质量审查</button></div>`;
- $v('globalWeightRows').innerHTML=AX.map((a,i)=>weightSlider('g',a,MATCH_W.global[i],i)).join('');
- window.v15SetAlgo(algo);
-};
-window.v15SetAlgo=function(v){
- MATCH_ALGO=['manhattan','euclidean','cosine'].includes(v)?v:'manhattan';localStorage.setItem('pis_match_algo',MATCH_ALGO);
- const el=$v('v15AlgoExplain');if(el)el.textContent=({manhattan:'按各维度绝对差值计算，结果对单维度偏差较直观。',euclidean:'对较大的单维度偏差惩罚更明显。',cosine:'比较八维方向模式；向量接近零时解释需谨慎。'})[v]||'';
-};
-window.saveWeightEditor=function(){
- MATCH_W.global=AX.map((_,i)=>v15Clamp(Number($v('gw'+i)?.value)||1,.25,3));MATCH_W.per={};
- try{localStorage.setItem(WKEY,JSON.stringify(MATCH_W))}catch(e){}
- toast('全局匹配权重已保存；所有词条使用同一评分标准');
-};
-window.resetMatchWeights=function(){MATCH_W={global:Array(8).fill(1),per:{}};try{localStorage.setItem(WKEY,JSON.stringify(MATCH_W))}catch(e){}renderWeightEditor($v('offlineView'));toast('已恢复八维等权')};
-window.clearSpecificWeights=function(){toast('V15 已取消词条专属权重，所有词条统一评分')};
-window.showOfflineView=function(which){
- const box=$v('offlineView');box.classList.remove('hide');
- if(which==='graph')renderOfflineGraph(box);else if(which==='timeline')renderOfflineTimeline(box);else if(which==='audit')v15ShowAudit();else renderWeightEditor(box);
-};
-window.setAppLanguage=function(v){
- APP_LANG=I18N[v]?v:'zh-CN';try{localStorage.setItem('pis_lang',APP_LANG)}catch(e){}
- toast('界面语言设置已保存；尚未翻译的原始学术词条将保留原文');
- const active=$v('offlineView');if(active&&!active.classList.contains('hide')){if(active.querySelector('#kgCanvasV15'))renderOfflineGraph(active);else if(active.querySelector('#timelineSearch'))renderOfflineTimeline(active);else renderWeightEditor(active)}
-};
-window.renderOfflineGraph=function(box){
- const fams=v15FamilyNames();
- box.innerHTML=`<div class="kg-panel">
- <p class="mu">交互式思想关系探索。节点为数据库词条；连线表示同家族近邻或八维坐标相近的探索性关联，不自动代表历史因果或直接思想影响。选择节点可打开完整词条。</p>
- <div class="kg-controls">
- <input id="kgSearchV15" type="search" placeholder="搜索意识形态名称…" oninput="paintOfflineGraph()">
- <select id="kgFamilyV15" onchange="paintOfflineGraph()"><option value="">全部思想家族</option>${fams.map(f=>`<option value="${escV(f)}">${escV(f)}</option>`).join('')}</select>
- <select id="kgAxisXV15" onchange="paintOfflineGraph()">${AX.map((a,i)=>`<option value="${i}">${escV(a)}（横轴）</option>`).join('')}</select>
- <select id="kgAxisYV15" onchange="paintOfflineGraph()">${AX.map((a,i)=>`<option value="${i}" ${i===1?'selected':''}>${escV(a)}（纵轴）</option>`).join('')}</select>
- </div>
- <div class="kg-toolbar"><button class="btn ghost" onclick="v15SetGraphMode('map')">坐标分布</button><button class="btn ghost" onclick="v15SetGraphMode('network')">关系网络</button><label class="mu"><input id="kgLabelsV15" type="checkbox" onchange="paintOfflineGraph()"> 显示标签</label><span class="kg-status" id="kgCountV15"></span></div>
- <div class="kg-stage"><canvas id="kgCanvasV15" width="1100" height="680" aria-label="意识形态知识图谱交互画布"></canvas></div>
- <div class="kg-key"><span><i class="kg-dot" style="background:#c65b83"></i>词条节点</span><span><i class="kg-dot" style="background:#4d9bb5"></i>同家族关联</span><span><i class="kg-dot" style="background:#d59b48"></i>坐标近邻</span></div>
- <div class="kg-detail" id="kgDetailV15"><strong>选择一个节点</strong><span class="mu">点击图谱节点或下方词条列表查看详情。</span></div>
- <div class="kg-list" id="kgListV15"></div>
- <p class="v15-note">图谱采用本地 Canvas 绘制，支持手机触控、搜索、家族筛选、坐标切换和节点详情。关系分为“同家族”和“坐标近邻”，不把相似性误写成历史因果。</p>
- </div>`;
- v15GraphMode='map';paintOfflineGraph();
- const c=$v('kgCanvasV15');c.addEventListener('click',v15GraphClick);c.addEventListener('touchend',v15GraphTouch,{passive:true});
- if(window.ResizeObserver){v15GraphResize=new ResizeObserver(()=>paintOfflineGraph());v15GraphResize.observe(c.parentElement)}
-};
-function v15Filtered(){
- const q=($v('kgSearchV15')?.value||'').trim().toLocaleLowerCase(),fam=$v('kgFamilyV15')?.value||'';
- return DB.map((f,i)=>({f,i})).filter(o=>(!fam||o.f[1]===fam)&&(!q||String(o.f[0]).toLocaleLowerCase().includes(q)||String(o.f[1]).toLocaleLowerCase().includes(q)));
-}
-window.v15SetGraphMode=function(mode){v15GraphMode=mode==='network'?'network':'map';paintOfflineGraph()};
-window.paintOfflineGraph=function(){
- const c=$v('kgCanvasV15');if(!c)return;
- const rect=c.getBoundingClientRect(),cssW=Math.max(300,rect.width||600),cssH=Math.max(300,cssW/(window.innerWidth<620?1.12:1.62)),dpr=Math.min(2,window.devicePixelRatio||1);
- c.width=Math.round(cssW*dpr);c.height=Math.round(cssH*dpr);
- const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
- const w=cssW,h=cssH,xi=+$v('kgAxisXV15').value,yi=+$v('kgAxisYV15').value,items=v15Filtered();
- ctx.clearRect(0,0,w,h);ctx.fillStyle='#fffafd';ctx.fillRect(0,0,w,h);
- const pad={l:48,r:20,t:22,b:42},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
- ctx.strokeStyle='#eadfe5';ctx.lineWidth=1;ctx.fillStyle='#827782';ctx.font='11px sans-serif';
- for(let k=0;k<=4;k++){let x=pad.l+pw*k/4,y=pad.t+ph*k/4;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText((1-k*.5).toFixed(1),8,y+4)}
- const points=items.map(({f,i})=>({i,f,x:pad.l+(v15Clamp((+f[2][xi]||0),-1,1)+1)/2*pw,y:pad.t+(1-(v15Clamp((+f[2][yi]||0),-1,1)+1)/2)*ph}));
- if(v15GraphMode==='network'){
-   const groups=new Map();points.forEach(p=>{const k=p.f[1]||'未分类';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)});
-   const gs=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'zh-CN'));
-   gs.forEach(([name,g],gi)=>{const ca=2*Math.PI*gi/Math.max(1,gs.length)-Math.PI/2,cx=pad.l+pw*(.5+.37*Math.cos(ca)),cy=pad.t+ph*(.5+.37*Math.sin(ca)),rad=Math.min(44,Math.max(12,Math.sqrt(g.length)*8));g.forEach((p,j)=>{const a=2*Math.PI*j/Math.max(1,g.length);p.x=cx+rad*Math.cos(a);p.y=cy+rad*Math.sin(a)})});
- }
- v15GraphPoints=points;
- // Restrict edges: two nearest same-family links per node, plus one close coordinate neighbour.
- const edgeMap=new Map(),add=(a,b,type)=>{if(a===b)return;const k=[Math.min(a,b),Math.max(a,b),type].join(':');edgeMap.set(k,{a,b,type})};
- const byFamily=new Map();points.forEach(p=>{const k=p.f[1]||'未分类';if(!byFamily.has(k))byFamily.set(k,[]);byFamily.get(k).push(p)});
- for(const group of byFamily.values())for(const p of group){group.filter(q=>q.i!==p.i).map(q=>({q,d:Math.hypot(q.x-p.x,q.y-p.y)})).sort((a,b)=>a.d-b.d).slice(0,1).forEach(o=>add(p.i,o.q.i,'family'))}
- for(const p of points){const near=points.filter(q=>q.i!==p.i).map(q=>({q,d:Math.hypot(q.x-p.x,q.y-p.y)})).sort((a,b)=>a.d-b.d)[0];if(near&&near.d<Math.min(w,h)*.19)add(p.i,near.q.i,'near')}
- const byIndex=new Map(points.map(p=>[p.i,p]));
- edgeMap.forEach(e=>{const a=byIndex.get(e.a),b=byIndex.get(e.b);if(!a||!b)return;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=e.type==='family'?'rgba(77,155,181,.24)':'rgba(213,155,72,.22)';ctx.lineWidth=e.type==='family'?1.15:.8;ctx.stroke()});
- const labels=$v('kgLabelsV15')?.checked;
- points.forEach(p=>{const selected=v15Selected===p.i;ctx.beginPath();ctx.arc(p.x,p.y,selected?7:3.7,0,Math.PI*2);ctx.fillStyle=selected?'#e44f83':'#bd6687';ctx.fill();if(selected){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}if(labels&&(selected||points.length<45)){ctx.font='10px sans-serif';ctx.fillStyle='#493c45';ctx.fillText(String(p.f[0]).slice(0,13),p.x+6,p.y-6)}});
- ctx.fillStyle='#514650';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(AX[xi],pad.l+pw/2,h-10);ctx.save();ctx.translate(14,pad.t+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText(AX[yi],0,0);ctx.restore();ctx.textAlign='left';
- const count=$v('kgCountV15');if(count)count.textContent=`显示 ${points.length} / ${DB.length} 个词条 · ${edgeMap.size} 条探索关联`;
- const list=$v('kgListV15');if(list)list.innerHTML=items.slice(0,60).map(o=>`<button class="btn ghost" onclick="v15SelectNode(${o.i})">${escV(o.f[0])} · ${escV(o.f[1])}</button>`).join('')+(items.length>60?`<span class="mu">列表仅展示前 60 项，请使用搜索缩小范围。</span>`:'');
- if(v15Selected!==null&&!items.some(o=>o.i===v15Selected))v15Selected=null;
-};
-window.v15SelectNode=function(i){
- const f=DB[i];if(!f)return;v15Selected=i;const d=$v('kgDetailV15');if(d)d.innerHTML=`<strong>${escV(f[0])}</strong><span>${escV(f[1]||'未分类')} · ${escV(String(f[3]||'暂无核心描述').slice(0,180))}</span><div style="margin-top:8px"><button class="btn" onclick="openSheet(${JSON.stringify(f[0])})">打开完整词条</button></div>`;paintOfflineGraph();
-};
-function v15GraphClick(e){const c=e.currentTarget,r=c.getBoundingClientRect(),x=(e.clientX-r.left),y=(e.clientY-r.top);v15Hit(x,y)}
-function v15GraphTouch(e){const t=e.changedTouches?.[0];if(!t)return;const r=e.currentTarget.getBoundingClientRect();v15Hit(t.clientX-r.left,t.clientY-r.top)}
-function v15Hit(x,y){let best=null,d=1e9;v15GraphPoints.forEach(p=>{const z=Math.hypot(p.x-x,p.y-y);if(z<d){d=z;best=p}});if(best&&d<22)v15SelectNode(best.i)}
-window.renderOfflineTimeline=function(box){
- const events=EV.slice().sort((a,b)=>a[0]-b[0]);
- box.innerHTML=`<p class="mu">按数据库收录的历史事件浏览思想史。时间轴范围受当前词条资料覆盖限制；事件与思想的关联是资料索引，不自动代表单一因果关系。</p><div class="timeline-filter"><input id="timelineSearch" placeholder="搜索事件、年代或思想流派" oninput="filterOfflineTime()"><select id="timelineEra" onchange="filterOfflineTime()"><option value="">全部时期</option><option value="ancient">公元前</option><option value="early">1500 年以前</option><option value="modern">1500–1899</option><option value="recent">1900 年以后</option></select></div><div class="timeline-view" id="timelineList">${events.map((e,i)=>`<article class="timeline-entry" data-year="${e[0]}"><time>${escV(e[1])}</time><div><b>${escV(e[2])}</b><p>${escV(e[3])}</p><button class="btn ghost" onclick="v15TimelineOpen(${i})">查看关联词条</button></div></article>`).join('')}</div><div class="v15-note">时间轴是当前数据库收录范围的索引，不代表完整世界思想史。新增事件时应同时补充来源、地区、参与人物和关联类型。</div>`;
-};
-window.v15TimelineOpen=function(i){const e=EV.slice().sort((a,b)=>a[0]-b[0])[i];if(!e)return;const names=[...new Set((e[4]||[]).flatMap(g=>g[0]||[]))];if(names.length)openSheet(names[0]);else toast('该事件暂无可打开的关联词条')};
-window.filterOfflineTime=function(){
- const q=($v('timelineSearch')?.value||'').toLowerCase(),era=$v('timelineEra')?.value||'';
- document.querySelectorAll('#timelineList .timeline-entry').forEach(el=>{const y=+el.dataset.year,txt=el.textContent.toLowerCase();let ok=txt.includes(q);if(era==='ancient')ok&&=y<0;else if(era==='early')ok&&=y>=0&&y<1500;else if(era==='modern')ok&&=y>=1500&&y<1900;else if(era==='recent')ok&&=y>=1900;el.style.display=ok?'':'none'});
-};
-window.v15PrintReport=function(){
- const data={title:'全球意识形态测评研究报告',version:V15_VERSION,date:new Date().toLocaleDateString(),database:v15Audit(),method:'八维坐标匹配；当前版本需结合页面展示的算法、权重和测量限制解释。',limitations:'本工具用于思想探索。未经真实样本标定和专家审定，不应解释为诊断、概率或经过验证的政治态度量表。'};
- let report=$v('v15Report');if(!report){report=document.createElement('section');report.id='v15Report';report.style.display='none';document.body.appendChild(report)}
- report.innerHTML=`<h1>${data.title}</h1><p>版本：${data.version}　生成日期：${data.date}</p><h2>数据库概况</h2><p>意识形态词条：${data.database.total}；八维坐标格式有效：${data.database.valid}；思想家族：${data.database.family}；时间轴事件：${data.database.timeline}。</p><h2>方法说明</h2><p>${data.method}</p><h2>研究限制</h2><p>${data.limitations}</p><p>注意：本报告的自动完整性指标不等同于信度、效度或学术准确性证明。</p>`;
- report.style.display='block';document.body.classList.add('v15-print-report');window.print();setTimeout(()=>{document.body.classList.remove('v15-print-report');report.style.display='none'},500);
-};
-document.addEventListener('DOMContentLoaded',()=>{
- const label=document.querySelector('#offlineHub .sec small');if(label)label.textContent='本地研究工具';
- const row=document.querySelector('#offlineHub .row');if(row&&row.children.length===3){const b=document.createElement('button');b.className='btn ghost';b.textContent='数据审查';b.onclick=()=>showOfflineView('audit');row.appendChild(b)}
-});
-})();
-</script>
 
-<style id="v16-graph-fix">
-#mask.on{display:flex!important;position:fixed!important;inset:0!important;z-index:99999!important;opacity:1!important;pointer-events:auto!important;background:rgba(12,12,18,.58)!important}
-#mask.on .sheet{transform:none!important;max-height:88dvh!important;overflow-y:auto!important;overscroll-behavior:contain}
-.kg-stage{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#fffafd}
-#kgCanvasV16{display:block;width:100%;height:auto;aspect-ratio:1.25;touch-action:none;cursor:grab}
-#kgCanvasV16:active{cursor:grabbing}
-.kg-v16-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.kg-v16-tools button{flex:1;min-width:90px}
-.kg-v16-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;max-height:360px;overflow:auto}
-.kg-v16-list button{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;justify-content:flex-start}
-.kg-v16-detail{padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
-.kg-v16-detail h3{margin-bottom:6px}.kg-v16-detail p{color:var(--muted);font-size:.9rem}
-@media(max-width:620px){#kgCanvasV16{aspect-ratio:1/1.12}.kg-v16-list{grid-template-columns:1fr}}
+
+<style>
+/* ==== 源文件: src/css/ux.css ==== */
+/* 粉色弹窗：颜色全部写死，避免被主样式覆盖 */
+.ux-dlg{position:fixed;inset:0;margin:auto;width:min(calc(100vw - 40px),400px);height:fit-content;max-height:calc(100vh - 40px);overflow:auto;border:0;border-radius:20px;padding:0 0 20px;background:#fff;color:#33272d;box-shadow:0 18px 50px #0004}
+.ux-dlg::backdrop{background:#0008;backdrop-filter:blur(3px)}
+.ux-dlg h3{margin:0 0 16px;padding:18px 22px;background:#ffeef4;color:#d6336c;font-size:18px;text-align:center}
+.ux-dlg p{margin:0 22px 10px;font-size:15px;line-height:1.7;text-align:left}
+.ux-dlg .acts{display:flex;flex-direction:column-reverse;gap:10px;margin:18px 22px 0}
+.ux-dlg .ux-btn{min-height:46px;padding:10px 14px;border:1.5px solid #fb7299;border-radius:999px;background:#fff;color:#d6336c;font:600 15px/1.3 inherit;font-family:inherit;cursor:pointer}
+.ux-dlg .ux-btn:last-child{background:#e84c7f;border-color:#e84c7f;color:#fff}
+.ux-dlg .ux-btn:focus-visible{outline:3px solid #ffb3c9;outline-offset:2px}
+@media (min-width:600px){.ux-dlg .acts{flex-direction:row}.ux-dlg .ux-btn{flex:1}}
+:root[data-theme="dark"] .ux-dlg{background:#241d21;color:#f3e8ed}
+:root[data-theme="dark"] .ux-dlg h3{background:#3a2530;color:#ff9dba}
+:root[data-theme="dark"] .ux-dlg .ux-btn:not(:last-child){background:transparent;color:#ff9dba}
+.ux-statement{display:block;width:100%;min-height:44px;margin-top:12px;border:1.5px solid #fb7299;border-radius:999px;background:transparent;color:#d6336c;font:inherit;font-weight:600;cursor:pointer}
+:root[data-theme="dark"] .ux-statement{color:#ff9dba}
+/* 主题按钮固定在页面顶部，不再悬浮遮挡内容 */
+.th{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;bottom:auto!important;right:12px!important}
+/* 手机：缩小页头，答题入口提前 */
+@media (max-width:699px){
+ .hero{padding-top:0!important;margin-top:-8px}
+ .hero svg{width:52px!important;height:52px!important}
+ #intro:not(.hide){display:flex;flex-direction:column;padding:20px 16px}
+ #intro>.sec{order:-3}
+ #intro>.stats,#intro>.modes,#intro>#resumeBtn{order:-2}
+ #intro>.lk,#intro>.ux-statement{order:-1;flex:none}
+ #intro>.ux-statement{margin:4px 0 16px}
+}
+@media (min-width:900px){#intro>.ux-statement{grid-column:2}}
+
 </style>
-<script id="v16-runtime-fix">
+<script>
+/* ==== 源文件: src/js/60-age-statement.js ==== */
+/* 年龄确认与声明弹窗（不保存任何年龄信息） */
 (()=>{
- const $=id=>document.getElementById(id),safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let pts=[],scale=1,offX=0,offY=0,drag=null,selected=-1;
- const fams=()=>[...new Set(DB.map(x=>x[1]||'未分类'))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
- function filtered(){const q=($('kgSearchV16')?.value||'').trim().toLowerCase(),fam=$('kgFamilyV16')?.value||'';return DB.map((f,i)=>({f,i})).filter(o=>(!fam||(o.f[1]||'未分类')===fam)&&(!q||String(o.f[0]).toLowerCase().includes(q)||String(o.f[1]).toLowerCase().includes(q)))}
- window.renderOfflineGraph=function(box){
-  scale=1;offX=offY=0;selected=-1;
-  box.innerHTML=`<div class="kg-panel"><p class="mu">只展示数据库已有的八维坐标，不绘制未经来源验证的关系连线。选中节点后查看同家族条目与坐标近邻；坐标相近不代表历史影响或思想继承。</p>
-  <div class="kg-controls"><input id="kgSearchV16" type="search" placeholder="搜索意识形态名称…"><select id="kgFamilyV16"><option value="">全部思想家族</option>${fams().map(x=>`<option value="${safe(x)}">${safe(x)}</option>`).join('')}</select>
-  <select id="kgAxisXV16">${AX.map((a,i)=>`<option value="${i}">${safe(a)}（横轴）</option>`).join('')}</select><select id="kgAxisYV16">${AX.map((a,i)=>`<option value="${i}" ${i===1?'selected':''}>${safe(a)}（纵轴）</option>`).join('')}</select></div>
-  <div class="kg-v16-tools"><button class="btn ghost" id="kgZoomIn">放大 +</button><button class="btn ghost" id="kgZoomOut">缩小 −</button><button class="btn ghost" id="kgReset">重置视图</button><span class="mu" id="kgCountV16"></span></div>
-  <div class="kg-stage"><canvas id="kgCanvasV16" width="1000" height="900"></canvas></div>
-  <div class="kg-v16-detail" id="kgDetailV16"><h3>选择一个词条</h3><p>点击节点或下方名称查看详情。</p></div><div class="kg-v16-list" id="kgListV16"></div>
-  <p class="v15-note">单指拖动平移，双指捏合缩放，鼠标滚轮缩放。关系不明确或缺少来源的条目不会被强行连线。</p></div>`;
-  ['kgSearchV16','kgFamilyV16','kgAxisXV16','kgAxisYV16'].forEach(id=>$(id).addEventListener(id==='kgSearchV16'?'input':'change',()=>{scale=1;offX=offY=0;draw()}));
-  $('kgZoomIn').onclick=()=>zoom(1.25);$('kgZoomOut').onclick=()=>zoom(.8);$('kgReset').onclick=()=>{scale=1;offX=offY=0;draw()};
-  const c=$('kgCanvasV16');c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,moved:false}});
-  c.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;if(drag.moved){offX+=dx;offY+=dy;draw()}});
-  c.addEventListener('pointerup',e=>{if(!drag)return;const moved=drag.moved;drag=null;if(!moved){const r=c.getBoundingClientRect();selectAt((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height)}});
-  c.addEventListener('pointercancel',()=>drag=null);c.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.12:.89,e.offsetX*c.width/c.clientWidth,e.offsetY*c.height/c.clientHeight)},{passive:false});
-  let pinch=0;c.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)zoom(d/pinch);pinch=d}},{passive:false});c.addEventListener('touchend',()=>pinch=0);draw();
- };
- function zoom(f,x,y){const c=$('kgCanvasV16');if(!c)return;x??=c.width/2;y??=c.height/2;const k=Math.max(.65,Math.min(5,scale*f))/scale;scale*=k;offX=x-(x-offX)*k;offY=y-(y-offY)*k;draw()}
- function draw(){
-  const c=$('kgCanvasV16');if(!c)return;const r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),w=Math.max(300,r.width),h=w*(innerWidth<620?1.12:.72);c.width=w*dpr;c.height=h*dpr;c.style.height=h+'px';
-  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#fffafd';ctx.fillRect(0,0,w,h);
-  const p={l:48,r:20,t:20,b:42},pw=w-p.l-p.r,ph=h-p.t-p.b,xi=+$('kgAxisXV16').value,yi=+$('kgAxisYV16').value;
-  ctx.save();ctx.beginPath();ctx.rect(p.l,p.t,pw,ph);ctx.clip();ctx.translate(offX,offY);ctx.translate(p.l+pw/2,p.t+ph/2);ctx.scale(scale,scale);ctx.translate(-(p.l+pw/2),-(p.t+ph/2));
-  ctx.strokeStyle='#eadfe5';ctx.lineWidth=1/scale;for(let k=0;k<=4;k++){let x=p.l+pw*k/4,y=p.t+ph*k/4;ctx.beginPath();ctx.moveTo(x,p.t);ctx.lineTo(x,h-p.b);ctx.stroke();ctx.beginPath();ctx.moveTo(p.l,y);ctx.lineTo(w-p.r,y);ctx.stroke()}
-  pts=filtered().map(o=>({i:o.i,f:o.f,x:p.l+(Math.max(-1,Math.min(1,Number(o.f[2]?.[xi])||0))+1)*pw/2,y:p.t+(1-(Math.max(-1,Math.min(1,Number(o.f[2]?.[yi])||0))+1)/2)*ph}));
-  pts.forEach(o=>{ctx.beginPath();ctx.arc(o.x,o.y,o.i===selected?7:4,0,Math.PI*2);ctx.fillStyle=o.i===selected?'#d92f70':'#b85b7d';ctx.fill()});ctx.restore();
-  ctx.fillStyle='#554852';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(AX[xi],w/2,h-10);ctx.save();ctx.translate(14,h/2);ctx.rotate(-Math.PI/2);ctx.fillText(AX[yi],0,0);ctx.restore();ctx.textAlign='left';
-  $('kgCountV16').textContent=`显示 ${pts.length}/${DB.length} · ${scale.toFixed(1)}×`;
-  $('kgListV16').innerHTML=filtered().slice(0,100).map(o=>`<button class="btn ghost" data-entry="${o.i}">${safe(o.f[0])} · ${safe(o.f[1]||'未分类')}</button>`).join('')+(filtered().length>100?'<p class="mu">结果较多，请搜索缩小范围。</p>':'');
-  $('kgListV16').querySelectorAll('[data-entry]').forEach(b=>b.onclick=()=>openEntry(+b.dataset.entry));if(selected>=0)detail(selected);
- }
- function selectAt(x,y){const c=$('kgCanvasV16'),r=c.getBoundingClientRect(),w=r.width,h=r.height,p={l:48,r:20,t:20,b:42},pw=w-p.l-p.r,ph=h-p.t-p.b;
-  const lx=(x/(c.width/r.width)-offX-(p.l+pw/2))/scale+(p.l+pw/2),ly=(y/(c.height/r.height)-offY-(p.t+ph/2))/scale+(p.t+ph/2);let best=null,d=1e9;pts.forEach(o=>{const z=Math.hypot(o.x-lx,o.y-ly);if(z<d){d=z;best=o}});if(best&&d<Math.max(12,14/scale)){selected=best.i;detail(selected);draw()}}
- function detail(i){const f=DB[i];if(!f)return;const same=DB.map((x,j)=>({x,j})).filter(o=>o.j!==i&&o.x[1]===f[1]).slice(0,8),near=DB.map((x,j)=>({x,j,d:Math.sqrt(x[2].reduce((z,v,k)=>z+(Number(v||0)-Number(f[2][k]||0))**2,0))})).filter(o=>o.j!==i).sort((a,b)=>a.d-b.d).slice(0,5);
-  $('kgDetailV16').innerHTML=`<h3>${safe(f[0])}</h3><p>${safe(f[1]||'未分类')} · ${safe(String(f[3]||'暂无简介').slice(0,220))}</p><button class="btn" id="kgOpenSelected">打开完整词条</button><p><b>同家族词条：</b>${same.length?same.map(o=>`<button class="btn ghost" data-related="${o.j}" style="display:inline-flex;width:auto;margin:3px">${safe(o.x[0])}</button>`).join(''):'暂无'}</p><p><b>坐标近邻：</b>${near.map(o=>`<button class="btn ghost" data-related="${o.j}" style="display:inline-flex;width:auto;margin:3px">${safe(o.x[0])}</button>`).join('')}</p><p class="mu">同家族是数据库分类关系；坐标近邻只表示八维估计值相近，不代表思想继承或因果。</p>`;
-  $('kgOpenSelected').onclick=()=>openEntry(i);$('kgDetailV16').querySelectorAll('[data-related]').forEach(b=>b.onclick=()=>{selected=+b.dataset.related;detail(selected);draw()});
- }
- function openEntry(i){const f=DB[i];if(!f)return;try{openSheet(f[0]);const m=$('mask');m.classList.add('on');m.style.display='flex';m.style.zIndex='99999';$('sheet').scrollTop=0}catch(e){$('dBody').innerHTML=typeof wiki==='function'?wiki(f):`<h2>${safe(f[0])}</h2><p>${safe(f[3]||'')}</p>`;$('mask').classList.add('on')}}
- window.v16OpenEntry=openEntry;
+function box(title,body,buttons){
+  const d=document.createElement('dialog');d.className='ux-dlg';
+  const h=document.createElement('h3');h.textContent=title;d.append(h);
+  for(const text of body){const p=document.createElement('p');p.textContent=text;d.append(p)}
+  const acts=document.createElement('div');acts.className='acts';d.append(acts);
+  for(const [text,fn] of buttons){const b=document.createElement('button');b.type='button';b.className='ux-btn';b.textContent=text;b.onclick=()=>{d.close();fn&&fn()};acts.append(b)}
+  d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+}
+let ok=false;
+for(const name of ['startQuiz','resume']){
+  const run=window[name];
+  window[name]=(...args)=>ok?run(...args):box('开始前请确认年龄',
+    ['你是否已年满 14 周岁？','本测试涉及政治与社会议题，仅供学习和自我思考参考，不代表任何立场。未满 14 周岁请不要作答。本页面不保存你的年龄信息。'],
+    [['未满 14 周岁',()=>box('暂时无法测试',['感谢你的好奇心。本测试面向年满 14 周岁的用户。'],[['知道了']])],['我已年满 14 周岁',()=>{ok=true;run(...args)}]]);
+}
+const s=document.createElement('button');s.type='button';s.className='ux-statement';s.textContent='声明';
+s.onclick=()=>box('声明',['本测试仅供学习交流与娱乐参考，不是专业心理测量或研究结论。','结果不代表对任何观点、组织或人物的支持或反对。'],[['我知道了']]);
+document.getElementById('intro').append(s);
 })();
-</script>
 
+</script>
 </body>
 </html>
